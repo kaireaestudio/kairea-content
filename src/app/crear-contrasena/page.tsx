@@ -1,4 +1,5 @@
 "use client";
+import { SUPABASE_URL, SUPABASE_ANON_KEY } from "@/lib/env";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createClient as createSbClient, type SupabaseClient } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/client";
@@ -32,7 +33,7 @@ export default function SetPasswordPage() {
         return setState("invalid");
       }
       if (access_token && refresh_token) {
-        const c = createSbClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!, {
+        const c = createSbClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
           auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
         });
         const { data, error } = await c.auth.setSession({ access_token, refresh_token });

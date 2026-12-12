@@ -1,4 +1,5 @@
 "use client";
+import { SUPABASE_URL, SUPABASE_ANON_KEY } from "@/lib/env";
 import { useEffect, useMemo, useState } from "react";
 import { createClient as createSbClient } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/client";
@@ -46,7 +47,7 @@ export default function LoginPage() {
       window.location.href = "/";
     } else {
       // Flujo "implícito": el enlace del email funciona en cualquier navegador o dispositivo
-      const c = createSbClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!, {
+      const c = createSbClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
         auth: { flowType: "implicit", persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
       });
       const { error } = await c.auth.resetPasswordForEmail(mail, { redirectTo: `${window.location.origin}/crear-contrasena` });

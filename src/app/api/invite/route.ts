@@ -1,3 +1,4 @@
+import { serviceKey } from "@/lib/env";
 import { NextResponse, type NextRequest } from "next/server";
 import { getSessionProfile } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -15,8 +16,8 @@ export async function POST(request: NextRequest) {
   const { data: client } = await supabase.from("clients").select("id").eq("id", clientId).single();
   if (!client) return NextResponse.json({ error: "Cliente no encontrado" }, { status: 404 });
 
-  if (!process.env.SUPABASE_SERVICE_ROLE_KEY) {
-    return NextResponse.json({ error: "Falta configurar SUPABASE_SERVICE_ROLE_KEY en Vercel" }, { status: 500 });
+  if (!serviceKey()) {
+    return NextResponse.json({ error: "Falta la clave secreta de Supabase en Vercel" }, { status: 500 });
   }
   const admin = createAdminClient();
   const origin = process.env.NEXT_PUBLIC_SITE_URL || new URL(request.url).origin;
