@@ -363,9 +363,9 @@ create policy msgs_staff_update on public.client_messages for update to authenti
   using (public.is_staff() and public.can_access(client_id)) with check (public.is_staff() and public.can_access(client_id));
 
 -- ---------- Almacenamiento ----------
-insert into storage.buckets (id, name, public, file_size_limit)
-values ('post-media', 'post-media', false, 524288000),
-       ('client-files', 'client-files', false, 524288000)
+insert into storage.buckets (id, name, public)
+values ('post-media', 'post-media', false),
+       ('client-files', 'client-files', false)
 on conflict (id) do nothing;
 
 -- post-media/{client_id}/{post_id}/archivo : el equipo sube; el cliente solo puede ver los de su espacio
