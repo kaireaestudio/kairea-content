@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 
 export default function LoginPage() {
@@ -9,6 +9,17 @@ export default function LoginPage() {
   const [mode, setMode] = useState<"login" | "reset">("login");
   const [msg, setMsg] = useState<{ t: string; ok?: boolean } | null>(null);
   const [busy, setBusy] = useState(false);
+
+  // Enlaces de invitación o recuperación que llegan aquí (con el token en la URL): a crear contraseña
+  useEffect(() => {
+    const h = window.location.hash;
+    const q = window.location.search;
+    if (/access_token=|type=(invite|recovery)/.test(h) || /[?&]code=/.test(q)) {
+      window.location.replace("/crear-contrasena" + q + h);
+    } else if (/error_description=/.test(h)) {
+      setMsg({ t: "El enlace ha caducado o ya se ha usado. Pide uno nuevo con «He olvidado mi contraseña»." });
+    }
+  }, []);
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();

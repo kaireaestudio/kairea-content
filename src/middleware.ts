@@ -23,6 +23,12 @@ export async function middleware(request: NextRequest) {
   );
   const { data: { user } } = await supabase.auth.getUser();
   const path = request.nextUrl.pathname;
+  // Enlace de email que llega a la portada con ?code=: a crear contraseña
+  if (path === "/" && request.nextUrl.searchParams.has("code")) {
+    const url = request.nextUrl.clone();
+    url.pathname = "/crear-contrasena";
+    return NextResponse.redirect(url);
+  }
   if (!user && !PUBLIC.some((p) => path.startsWith(p)) && !path.startsWith("/api")) {
     const url = request.nextUrl.clone();
     url.pathname = "/login";
