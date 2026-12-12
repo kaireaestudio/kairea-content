@@ -289,6 +289,12 @@ grant execute on function public.get_client_credentials(uuid) to authenticated;
 grant execute on function public.delete_client_credential(uuid, text) to authenticated;
 grant execute on function public.review_post(uuid, text, text) to authenticated;
 
+-- ---------- Acceso a la API (la seguridad real la ponen las políticas RLS de abajo) ----------
+grant usage on schema public to anon, authenticated;
+grant select, insert, update, delete on all tables in schema public to authenticated;
+revoke all on all tables in schema public from anon;
+grant execute on function public.my_role(), public.is_admin(), public.is_staff(), public.can_access(uuid), public.folder_client(text) to authenticated;
+
 -- ---------- Row Level Security ----------
 alter table public.profiles enable row level security;
 alter table public.clients enable row level security;
