@@ -9,7 +9,7 @@ Sigue los pasos en orden. Cada uno lleva unos minutos.
 1. Entra en <https://supabase.com/dashboard> y pulsa **New project**.
    - Nombre: `kairea-content`
    - Región: **Central EU (Frankfurt)** o **West EU (Paris)**
-   - Contraseña de la base de datos: genera una y guárdala en tu gestor de contraseñas.
+   - Contraseña de la base de datos: genera una. No la necesita la app; si algún día hace falta se puede cambiar en Project Settings → Database.
 2. Cuando termine de crearse, ve a **SQL Editor** → **New query**.
 3. Copia **todo** el contenido del archivo [`supabase/schema.sql`](supabase/schema.sql), pégalo y pulsa **Run**. Tiene que decir *Success*.
 
@@ -21,14 +21,8 @@ En **Authentication**:
 2. **URL Configuration**:
    - *Site URL*: la dirección de Vercel (la tendrás en el paso 4; de momento puedes dejarla y volver luego).
    - *Redirect URLs*: añade `https://TU-DIRECCION/**`.
-3. **Emails → Templates**: cambia el enlace de dos plantillas para que funcionen con la app.
-   - **Invite user**: sustituye el enlace por
-     `{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=invite&next=/crear-contrasena`
-   - **Reset password**: sustituye el enlace por
-     `{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=recovery&next=/crear-contrasena`
-   - Puedes traducir los textos al castellano. Por ejemplo, en *Invite user*: «Kairea te ha invitado a tu calendario de contenidos. Pulsa aquí para crear tu contraseña».
-
-> Los emails de Supabase gratuitos tienen límite (unos pocos por hora). Para trabajar con muchos clientes conviene conectar un SMTP propio (por ejemplo Resend o el correo de tu dominio) en **Project Settings → Authentication → SMTP**.
+3. **Emails**: no hace falta tocar nada. La app funciona con los emails estándar de Supabase (en inglés).
+   Para enviarlos en castellano y sin el límite de envíos por hora del plan gratuito, más adelante se configura un correo propio en **Emails → SMTP Settings** (por ejemplo con Resend) y entonces se pueden editar las plantillas.
 
 ## 3. GitHub
 
