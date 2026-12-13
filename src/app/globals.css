@@ -175,3 +175,32 @@ button:disabled { opacity: .55; cursor: default; }
 .authCard .btn { width: 100%; margin-top: 16px; min-height: 46px; }
 .linkBtn { background: none; border: 0; color: var(--mut); text-decoration: underline; padding: 8px 0; font-size: 13px; }
 .empty { max-width: 640px; margin: 10vh auto; text-align: center; padding: 0 20px; }
+
+/* Móvil: app instalada (zona segura del iPhone) y ajustes de pantalla pequeña */
+body { padding-top: env(safe-area-inset-top); padding-bottom: env(safe-area-inset-bottom); }
+@media (max-width: 760px) {
+  .top { gap: 10px; padding: 12px 14px; }
+  .top .logo { font-size: 18px; }
+  .pick { flex: 1 1 auto; }
+  .pickBtn { width: 100%; justify-content: space-between; }
+  .gear { flex: 1 1 auto; }
+  .who { width: 100%; margin-left: 0; justify-content: space-between; }
+  .who span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .tabs { overflow-x: auto; padding: 8px 14px 0; scrollbar-width: none; }
+  .tabs button { flex: none; padding: 10px 12px; }
+  .bar { padding: 16px 14px 10px; gap: 10px; }
+  .bar h1 { font-size: 26px; flex: 1 1 auto; }
+  .bar .btn { flex: 1 1 auto; }
+  .stats { width: 100%; justify-content: space-between; gap: 8px; }
+  .stats b { font-size: 18px; }
+  .cal, .files { padding-left: 14px; padding-right: 14px; }
+  .modalBg { padding: 0; place-items: stretch; }
+  .modal { width: 100vw; max-height: none; min-height: 100dvh; border-radius: 0; border: 0; }
+  .db, .db.one { padding: 14px; gap: 14px; }
+  .media { aspect-ratio: 4/5; max-height: 70vh; }
+  .acts { position: sticky; bottom: 0; background: var(--s1); padding: 10px 0 calc(10px + env(safe-area-inset-bottom)); margin-top: 8px; }
+  .acts .btn { min-height: 48px; }
+  .row { grid-template-columns: 1fr; }
+  .pop { position: fixed; left: 10px; right: 10px; top: 70px; width: auto; }
+  .flist { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
+}
