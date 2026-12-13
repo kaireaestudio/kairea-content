@@ -7,6 +7,8 @@ import PostEditor from "./PostEditor";
 import PostReview from "./PostReview";
 import ClientForm from "./ClientForm";
 import FilesTab from "./FilesTab";
+import ReportsTab from "./ReportsTab";
+import { downloadCalendarPdf } from "@/lib/calendarPdf";
 
 type Mode = "kairea" | "client";
 
@@ -21,7 +23,8 @@ export default function Workspace({ mode, userId, email, isAdmin }: { mode: Mode
     return new Date(d.getFullYear(), d.getMonth(), 1);
   });
   const [posts, setPosts] = useState<Post[]>([]);
-  const [tab, setTab] = useState<"cal" | "fil">("cal");
+  const [tab, setTab] = useState<"cal" | "fil" | "inf">("cal");
+  const [pdfBusy, setPdfBusy] = useState("");
   const [pop, setPop] = useState(false);
   const [q, setQ] = useState("");
   const [fNet, setFNet] = useState("");
@@ -126,6 +129,22 @@ export default function Workspace({ mode, userId, email, isAdmin }: { mode: Mode
   const filteredClients = clients
     .filter((x) => x.name.toLowerCase().includes(q.toLowerCase()) && (!fNet || x.networks.includes(fNet)));
 
+  async function makePdf() {
+    setPdfBusy("Generando PDF…");
+    try {
+      await downloadCalendarPdf({
+        posts: inMonth,
+        month,
+        clientName: c ? c.name : "Todos los clientes",
+        clientNames: cur === "all" ? Object.fromEntries(clients.map((x) => [x.id, x.name])) : undefined,
+        onProgress: (t) => setPdfBusy(t || "Generando PDF…"),
+      });
+    } catch {
+      setError("No se ha podido generar el PDF. Inténtalo de nuevo.");
+    }
+    setPdfBusy("");
+  }
+
   const openPost = (p: Post) => (isK ? setEditing({ post: p }) : setReviewing(p));
 
   const chip = (p: Post) => {
@@ -216,6 +235,7 @@ export default function Workspace({ mode, userId, email, isAdmin }: { mode: Mode
         <button className={tab === "fil" ? "on" : ""} onClick={() => setTab("fil")}>
           {isK ? "Archivos" : "Mis archivos"} {isK && unseen > 0 && tab !== "fil" && <span className="pend">{unseen}</span>}
         </button>
+        <button className={tab === "inf" ? "on" : ""} onClick={() => setTab("inf")}>Informes</button>
       </nav>
 
       {error && <p className="err" style={{ maxWidth: 1400, margin: "10px auto", padding: "0 clamp(16px,3vw,32px)" }}>{error}</p>}
@@ -229,6 +249,9 @@ export default function Workspace({ mode, userId, email, isAdmin }: { mode: Mode
             </div>
             <h1>{cap(month.toLocaleDateString("es-ES", { month: "long", year: "numeric" }))}</h1>
             {isK && clients.length > 0 && <button className="btn pri" onClick={() => setEditing({ post: null })}>+ Nueva publicación</button>}
+            <button className="btn" onClick={makePdf} disabled={!!pdfBusy || inMonth.length === 0} title={inMonth.length === 0 ? "No hay publicaciones este mes" : "Descargar el calendario del mes en PDF"}>
+              {pdfBusy || "Descargar PDF"}
+            </button>
             {isK && loaded && clients.length === 0 && isAdmin && <button className="btn pri" onClick={() => setClientForm({ client: null })}>+ Crear el primer cliente</button>}
             <div className="stats">
               <span><b>{inMonth.length}</b>publicaciones</span>
@@ -268,8 +291,10 @@ export default function Workspace({ mode, userId, email, isAdmin }: { mode: Mode
             </div>
           </main>
         </>
-      ) : (
+      ) : tab === "fil" ? (
         <FilesTab supabase={supabase} mode={mode} cur={cur} clients={clients} userId={userId} onSeen={loadCounts} />
+      ) : (
+        <ReportsTab supabase={supabase} mode={mode} cur={cur} clients={clients} userId={userId} />
       )}
 
       {editing && (

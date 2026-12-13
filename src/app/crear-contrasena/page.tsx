@@ -67,7 +67,12 @@ export default function SetPasswordPage() {
     const client = linkClient.current ?? ssr;
     const { error } = await client.auth.updateUser({ password: pw });
     if (error) {
-      setErr("No se ha podido guardar: " + error.message);
+      const m = error.message.toLowerCase();
+      setErr(m.includes("different from the old")
+        ? "Esa ya es tu contraseña actual. No hace falta cambiarla: ve a la página de acceso y entra con ella."
+        : m.includes("weak") || m.includes("at least")
+        ? "La contraseña es demasiado débil. Usa al menos 8 caracteres combinando letras y números."
+        : "No se ha podido guardar: " + error.message);
       setBusy(false);
       return;
     }
