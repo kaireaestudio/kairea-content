@@ -204,3 +204,8 @@ body { padding-top: env(safe-area-inset-top); padding-bottom: env(safe-area-inse
   .pop { position: fixed; left: 10px; right: 10px; top: 70px; width: auto; }
   .flist { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
 }
+
+/* Vista previa del cliente desde el panel de Kairea */
+.gear.on { background: var(--or); border-color: var(--or); color: #111; }
+.pvBanner { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; justify-content: space-between; padding: 10px clamp(16px, 3vw, 32px); background: color-mix(in srgb, var(--or) 14%, var(--bg)); border-bottom: 1px solid color-mix(in srgb, var(--or) 45%, transparent); font-size: 14px; }
+.pvBanner b { color: var(--or); margin-right: 6px; }

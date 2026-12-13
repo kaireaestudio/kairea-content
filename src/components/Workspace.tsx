@@ -25,6 +25,8 @@ export default function Workspace({ mode, userId, email, isAdmin }: { mode: Mode
   const [posts, setPosts] = useState<Post[]>([]);
   const [tab, setTab] = useState<"cal" | "fil" | "inf">("cal");
   const [pdfBusy, setPdfBusy] = useState("");
+  // Vista previa del cliente (solo lectura) desde el panel de Kairea
+  const [preview, setPreview] = useState(false);
   const [pop, setPop] = useState(false);
   const [q, setQ] = useState("");
   const [fNet, setFNet] = useState("");
@@ -34,6 +36,11 @@ export default function Workspace({ mode, userId, email, isAdmin }: { mode: Mode
   const [reviewing, setReviewing] = useState<Post | null>(null);
   const [clientForm, setClientForm] = useState<{ client: Client | null } | null>(null);
   const [error, setError] = useState("");
+
+  const pv = isK && preview && cur !== "all";
+  const asClient = !isK || pv;
+  const editable = isK && !pv;
+  useEffect(() => { if (cur === "all") setPreview(false); }, [cur]);
 
   const cli = useCallback((id: string) => clients.find((c) => c.id === id), [clients]);
 
@@ -124,7 +131,8 @@ export default function Workspace({ mode, userId, email, isAdmin }: { mode: Mode
 
   const c = cur !== "all" ? cli(cur) : undefined;
   const today = ymd(new Date());
-  const inMonth = posts.filter((p) => { const d = new Date(p.publish_date + "T00:00"); return d.getMonth() === month.getMonth() && d.getFullYear() === month.getFullYear(); });
+  const visible = pv ? posts.filter((p) => p.status !== "borrador") : posts;
+  const inMonth = visible.filter((p) => { const d = new Date(p.publish_date + "T00:00"); return d.getMonth() === month.getMonth() && d.getFullYear() === month.getFullYear(); });
   const cnt = (k: string) => inMonth.filter((p) => p.status === k).length;
   const filteredClients = clients
     .filter((x) => x.name.toLowerCase().includes(q.toLowerCase()) && (!fNet || x.networks.includes(fNet)));
@@ -145,7 +153,7 @@ export default function Workspace({ mode, userId, email, isAdmin }: { mode: Mode
     setPdfBusy("");
   }
 
-  const openPost = (p: Post) => (isK ? setEditing({ post: p }) : setReviewing(p));
+  const openPost = (p: Post) => (editable ? setEditing({ post: p }) : setReviewing(p));
 
   const chip = (p: Post) => {
     const s = statusOf(p.status);
@@ -155,7 +163,7 @@ export default function Workspace({ mode, userId, email, isAdmin }: { mode: Mode
       <button key={p.id} className="chip" onClick={() => openPost(p)}>
         <span className="th" style={img ? { backgroundImage: `url("${img}")` } : undefined}>{img ? "" : p.format.slice(0, 4)}</span>
         <span>
-          {cur === "all" && isK && cli(p.client_id) && <span className="cn">{cli(p.client_id)!.name}</span>}
+          {cur === "all" && editable && cli(p.client_id) && <span className="cn">{cli(p.client_id)!.name}</span>}
           <span className="t">{p.title}</span>
           <span className="m">
             <i className="dot" style={{ background: s.c }} title={s.n} />
@@ -223,17 +231,29 @@ export default function Workspace({ mode, userId, email, isAdmin }: { mode: Mode
             {c.name} <span className="nbs">{c.networks.map((k) => <NetBadge key={k} k={k} />)}</span>
           </div>
         )}
-        {isK && isAdmin && c && <button className="gear" onClick={() => setClientForm({ client: c })}>Ficha del cliente</button>}
+        {editable && isAdmin && c && <button className="gear" onClick={() => setClientForm({ client: c })}>Ficha del cliente</button>}
+        {isK && c && (
+          <button className={"gear" + (pv ? " on" : "")} onClick={() => setPreview(!pv)} aria-pressed={pv}>
+            {pv ? "Salir de la vista cliente" : "Ver como cliente"}
+          </button>
+        )}
         <div className="who">
           <span>{email}</span>
           <a href="/salir">Salir</a>
         </div>
       </header>
 
+      {pv && c && (
+        <div className="pvBanner" role="status">
+          <span><b>Vista del cliente · {c.name}</b> Así ve {c.name} su espacio: sin borradores ni herramientas de Kairea. Solo lectura.</span>
+          <button className="btn" onClick={() => setPreview(false)}>Volver a mi panel</button>
+        </div>
+      )}
+
       <nav className="tabs">
         <button className={tab === "cal" ? "on" : ""} onClick={() => setTab("cal")}>Calendario</button>
         <button className={tab === "fil" ? "on" : ""} onClick={() => setTab("fil")}>
-          {isK ? "Archivos" : "Mis archivos"} {isK && unseen > 0 && tab !== "fil" && <span className="pend">{unseen}</span>}
+          {asClient ? "Mis archivos" : "Archivos"} {editable && unseen > 0 && tab !== "fil" && <span className="pend">{unseen}</span>}
         </button>
         <button className={tab === "inf" ? "on" : ""} onClick={() => setTab("inf")}>Informes</button>
       </nav>
@@ -248,7 +268,7 @@ export default function Workspace({ mode, userId, email, isAdmin }: { mode: Mode
               <button onClick={() => setMonth(new Date(month.getFullYear(), month.getMonth() + 1, 1))} aria-label="Mes siguiente">→</button>
             </div>
             <h1>{cap(month.toLocaleDateString("es-ES", { month: "long", year: "numeric" }))}</h1>
-            {isK && clients.length > 0 && <button className="btn pri" onClick={() => setEditing({ post: null })}>+ Nueva publicación</button>}
+            {editable && clients.length > 0 && <button className="btn pri" onClick={() => setEditing({ post: null })}>+ Nueva publicación</button>}
             <button className="btn" onClick={makePdf} disabled={!!pdfBusy || inMonth.length === 0} title={inMonth.length === 0 ? "No hay publicaciones este mes" : "Descargar el calendario del mes en PDF"}>
               {pdfBusy || "Descargar PDF"}
             </button>
@@ -265,12 +285,12 @@ export default function Workspace({ mode, userId, email, isAdmin }: { mode: Mode
               {["L", "M", "X", "J", "V", "S", "D"].map((d) => <div key={d} className="dow">{d}</div>)}
               {grid.map((d) => {
                 const k = ymd(d);
-                const ps = posts.filter((p) => p.publish_date === k);
+                const ps = visible.filter((p) => p.publish_date === k);
                 return (
                   <div key={k} className={"day" + (d.getMonth() !== month.getMonth() ? " out" : "") + (k === today ? " today" : "")}>
                     <div className="n">
                       <span>{d.getDate()}</span>
-                      {isK && clients.length > 0 && <button className="plus" onClick={() => setEditing({ post: null, date: k })} aria-label={`Añadir el ${d.getDate()}`}>+</button>}
+                      {editable && clients.length > 0 && <button className="plus" onClick={() => setEditing({ post: null, date: k })} aria-label={`Añadir el ${d.getDate()}`}>+</button>}
                     </div>
                     {ps.map(chip)}
                   </div>
@@ -292,9 +312,9 @@ export default function Workspace({ mode, userId, email, isAdmin }: { mode: Mode
           </main>
         </>
       ) : tab === "fil" ? (
-        <FilesTab supabase={supabase} mode={mode} cur={cur} clients={clients} userId={userId} onSeen={loadCounts} />
+        <FilesTab supabase={supabase} mode={asClient ? "client" : "kairea"} readOnly={pv} cur={cur} clients={clients} userId={userId} onSeen={loadCounts} />
       ) : (
-        <ReportsTab supabase={supabase} mode={mode} cur={cur} clients={clients} userId={userId} />
+        <ReportsTab supabase={supabase} mode={asClient ? "client" : "kairea"} cur={cur} clients={clients} userId={userId} />
       )}
 
       {editing && (
@@ -310,7 +330,7 @@ export default function Workspace({ mode, userId, email, isAdmin }: { mode: Mode
         />
       )}
       {reviewing && (
-        <PostReview supabase={supabase} post={reviewing} userId={userId} onClose={() => setReviewing(null)} onChanged={refresh} />
+        <PostReview supabase={supabase} post={reviewing} userId={userId} readOnly={pv} onClose={() => setReviewing(null)} onChanged={refresh} />
       )}
       {clientForm && (
         <ClientForm

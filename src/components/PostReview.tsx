@@ -5,7 +5,7 @@ import { cap, type Post, type PostComment } from "@/lib/constants";
 import { MediaViewer, Modal, NetBadge, StatusTag } from "./ui";
 import { CommentLine } from "./PostEditor";
 
-export default function PostReview({ supabase, post, userId, onClose, onChanged }: { supabase: SB; post: Post; userId: string; onClose: () => void; onChanged: () => void }) {
+export default function PostReview({ supabase, post, userId, onClose, onChanged, readOnly }: { supabase: SB; post: Post; userId: string; onClose: () => void; onChanged: () => void; readOnly?: boolean }) {
   const [p, setP] = useState(post);
   const [idx, setIdx] = useState(0);
   const [comments, setComments] = useState<PostComment[]>([]);
@@ -66,6 +66,9 @@ export default function PostReview({ supabase, post, userId, onClose, onChanged 
           <div className="coms">
             {comments.length ? comments.filter((c) => c.kind !== "status").map((c) => <CommentLine key={c.id} c={c} clientView />) : <span className="muted" style={{ fontSize: 13 }}>Sin comentarios todavía.</span>}
           </div>
+          {readOnly ? (
+            <p className="muted" style={{ fontSize: 13 }}>Vista previa: el cliente aquí puede comentar{(canApprove || canChange) ? ", pedir cambios o aprobar" : ""}.</p>
+          ) : (<>
           <textarea id="cTxt" style={{ minHeight: 70 }} placeholder="Escribe un comentario…" value={txt} onChange={(e) => setTxt(e.target.value)} />
           {err && <p className="err">{err}</p>}
           <div className="acts">
@@ -73,6 +76,7 @@ export default function PostReview({ supabase, post, userId, onClose, onChanged 
             {canChange && <button className="btn" onClick={() => review("changes")} disabled={busy}>Pedir cambios</button>}
             {canApprove && <button className="btn ok" onClick={() => review("approve")} disabled={busy}>Aprobar</button>}
           </div>
+          </>)}
           {p.status === "aprobada" && <p className="muted" style={{ fontSize: 13 }}>Ya has aprobado esta publicación.</p>}
         </div>
       </div>

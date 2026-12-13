@@ -3,7 +3,7 @@ import { useCallback, useEffect, useState } from "react";
 import type { SB } from "@/lib/supabase/client";
 import { FILE_CATS, detectCategory, fmtDateTime, fmtSize, safeName, type Client, type ClientFile, type Message } from "@/lib/constants";
 
-export default function FilesTab({ supabase, mode, cur, clients, userId, onSeen }: { supabase: SB; mode: "kairea" | "client"; cur: string; clients: Client[]; userId: string; onSeen: () => void }) {
+export default function FilesTab({ supabase, mode, cur, clients, userId, onSeen, readOnly }: { supabase: SB; mode: "kairea" | "client"; cur: string; clients: Client[]; userId: string; onSeen: () => void; readOnly?: boolean }) {
   const isC = mode === "client";
   const all = cur === "all";
   const client = clients.find((c) => c.id === cur);
@@ -90,7 +90,7 @@ export default function FilesTab({ supabase, mode, cur, clients, userId, onSeen 
       <h1>{isC ? "Mis archivos" : client ? "Archivos de " + client.name : "Archivos de todos los clientes"}</h1>
       <p className="sub">{isC ? "Súbenos aquí todo lo que necesitemos: logos, tipografías, fotos, PDFs, textos… Kairea lo recibe al momento." : "Lo que te han enviado tus clientes. Los nuevos aparecen marcados en naranja."}</p>
 
-      {isC && client && (
+      {isC && client && !readOnly && (
         <div className="up">
           <div className={"dz" + (hot ? " hot" : "")}
             onDragEnter={(e) => { e.preventDefault(); setHot(true); }} onDragOver={(e) => { e.preventDefault(); setHot(true); }}
@@ -119,7 +119,7 @@ export default function FilesTab({ supabase, mode, cur, clients, userId, onSeen 
         <p className="muted" style={{ margin: 0, fontSize: 13 }}>
           {isC ? "Escríbenos lo que necesites. Cada comentario se guarda con su fecha y hora." : all ? "Comentarios de todos los clientes. Elige un cliente para contestar." : "Lo que te escribe el cliente, con fecha y hora. Puedes contestar desde aquí."}
         </p>
-        {!all && (
+        {!all && !readOnly && (
           <div className="mform">
             <textarea value={txt} onChange={(e) => setTxt(e.target.value)} placeholder={isC ? "Escribe tu comentario…" : "Contestar al cliente…"} aria-label="Comentario" />
             <button className="btn pri" onClick={sendMsg} disabled={!txt.trim()}>{isC ? "Guardar comentario" : "Enviar respuesta"}</button>
@@ -153,7 +153,7 @@ export default function FilesTab({ supabase, mode, cur, clients, userId, onSeen 
               {f.note && <span className="fnote">{f.note}</span>}
             </div>
             <div className="fa">
-              {isC
+              {readOnly ? null : isC
                 ? (f.uploaded_by === userId && <button className="btn del" onClick={() => remove(f)}>{confirmRemove[f.id] ? "¿Seguro?" : "Quitar"}</button>)
                 : <><button className="btn pri" onClick={() => download(f)}>Descargar</button><button className="btn del" onClick={() => remove(f)}>{confirmRemove[f.id] ? "¿Seguro?" : "Borrar"}</button></>}
             </div>
