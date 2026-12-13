@@ -6,6 +6,7 @@ import { Modal, NetBadge } from "./ui";
 
 type Cred = { username: string; password: string; dirty: boolean; show: boolean };
 type Invite = { id: string; email: string; created_at: string };
+type Member = { userId: string; email: string; since: string; active: boolean; lastSignIn: string | null };
 
 export default function ClientForm({ supabase, client, onClose, onSaved }: { supabase: SB; client: Client | null; onClose: () => void; onSaved: (id?: string) => void }) {
   const isNew = !client;
@@ -19,6 +20,8 @@ export default function ClientForm({ supabase, client, onClose, onSaved }: { sup
   const [invites, setInvites] = useState<Invite[]>([]);
   const [invEmail, setInvEmail] = useState(client?.contact_email ?? "");
   const [invMsg, setInvMsg] = useState("");
+  const [members, setMembers] = useState<Member[] | null>(null);
+  const [sureRm, setSureRm] = useState<string>("");
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
   const [sureDel, setSureDel] = useState(false);
@@ -36,6 +39,15 @@ export default function ClientForm({ supabase, client, onClose, onSaved }: { sup
     supabase.from("client_invites").select("id,email,created_at").eq("client_id", client.id).order("created_at", { ascending: false })
       .then(({ data }) => setInvites((data ?? []) as Invite[]));
   }, [supabase, client]);
+
+  async function loadMembers() {
+    if (!client) return;
+    const res = await fetch(`/api/members?clientId=${client.id}`);
+    const j = await res.json().catch(() => ({}));
+    setMembers(res.ok ? (j.members as Member[]) : []);
+  }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useEffect(() => { loadMembers(); }, [client?.id]);
 
   const cred = (k: string): Cred => creds[k] ?? { username: "", password: "", dirty: false, show: false };
   const setCred = (k: string, patch: Partial<Cred>) => setCreds((c) => ({ ...c, [k]: { ...cred(k), ...patch } }));
@@ -71,14 +83,35 @@ export default function ClientForm({ supabase, client, onClose, onSaved }: { sup
   async function invite() {
     setInvMsg("");
     if (!client) return;
-    if (!/^\S+@\S+\.\S+$/.test(invEmail.trim())) return setInvMsg("Escribe un email válido.");
+    const emails = [...new Set(invEmail.split(/[\s,;]+/).map((x) => x.trim().toLowerCase()).filter(Boolean))];
+    if (!emails.length) return setInvMsg("Escribe al menos un email.");
+    const bad = emails.filter((e) => !/^\S+@\S+\.\S+$/.test(e));
+    if (bad.length) return setInvMsg("Revisa estos emails: " + bad.join(", "));
     setBusy(true);
-    const res = await fetch("/api/invite", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ clientId: client.id, email: invEmail.trim() }) });
+    const out: string[] = [];
+    for (const e of emails) {
+      const res = await fetch("/api/invite", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ clientId: client.id, email: e }) });
+      const j = await res.json().catch(() => ({}));
+      if (!res.ok) out.push(`${e}: ${j.error || "no se ha podido enviar"}`);
+      else out.push(j.sent === "access" ? `${e}: ya tenía cuenta, le hemos dado acceso` : `${e}: invitación enviada`);
+      if (res.ok) setInvites((i) => [{ id: crypto.randomUUID(), email: e, created_at: new Date().toISOString() }, ...i]);
+    }
+    setBusy(false);
+    setInvMsg(out.join("\n"));
+    setInvEmail("");
+    loadMembers();
+  }
+
+  async function removeMember(m: Member) {
+    if (!client) return;
+    if (sureRm !== m.userId) return setSureRm(m.userId);
+    setBusy(true);
+    const res = await fetch("/api/members", { method: "DELETE", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ clientId: client.id, userId: m.userId }) });
     const j = await res.json().catch(() => ({}));
     setBusy(false);
-    if (!res.ok) return setInvMsg(j.error || "No se ha podido enviar la invitación.");
-    setInvMsg(j.sent === "access" ? "Esa persona ya tenía cuenta: le hemos dado acceso a este cliente." : "Invitación enviada. Le llegará un email para crear su contraseña.");
-    setInvites((i) => [{ id: crypto.randomUUID(), email: invEmail.trim(), created_at: new Date().toISOString() }, ...i]);
+    setSureRm("");
+    setInvMsg(res.ok ? `${m.email} ya no tiene acceso a este espacio.` : j.error || "No se ha podido quitar el acceso.");
+    loadMembers();
   }
 
   async function del() {
@@ -120,21 +153,37 @@ export default function ClientForm({ supabase, client, onClose, onSaved }: { sup
           </div>
 
           <div className="box">
-            <h3>Invitar al cliente</h3>
-            <p>Le llega un email con un enlace para crear su contraseña y entrar solo a su calendario.</p>
+            <h3>Acceso al espacio del cliente</h3>
+            <p>Cada persona recibe un email con un enlace para crear su contraseña y entra solo a este calendario.</p>
             {isNew ? (
-              <p style={{ marginTop: 10 }}>Guarda primero la ficha y después podrás invitarle.</p>
+              <p style={{ marginTop: 10 }}>Guarda primero la ficha y después podrás invitar a las personas del cliente.</p>
             ) : (
               <>
-                <div className="inv">
-                  <input type="email" value={invEmail} onChange={(e) => setInvEmail(e.target.value)} placeholder="email@cliente.com" aria-label="Email a invitar" />
-                  <button className="btn pri" onClick={invite} disabled={busy}>Enviar invitación</button>
-                </div>
-                {invMsg && <div className="ist">{invMsg}</div>}
-                {invites.length > 0 && (
-                  <div style={{ marginTop: 10, fontSize: 13 }} className="muted">
-                    {invites.map((i) => <div key={i.id}>{i.email} · {fmtDateTime(i.created_at)}</div>)}
+                <label htmlFor="kInv">Invitar a una o varias personas</label>
+                <textarea id="kInv" style={{ minHeight: 64 }} value={invEmail} onChange={(e) => setInvEmail(e.target.value)} placeholder={"uno@cliente.com\notra@cliente.com"} />
+                <button className="btn pri" style={{ marginTop: 8, width: "100%" }} onClick={invite} disabled={busy || !invEmail.trim()}>{busy ? "Enviando…" : "Enviar invitaciones"}</button>
+                {invMsg && <div className="ist" style={{ whiteSpace: "pre-wrap" }}>{invMsg}</div>}
+
+                <span className="lb" style={{ marginTop: 16 }}>Personas con acceso</span>
+                {members === null ? <p>Cargando…</p> : members.length === 0 ? <p>Todavía nadie tiene acceso a este espacio.</p> : (
+                  <div>
+                    {members.map((m) => (
+                      <div className="mem" key={m.userId}>
+                        <div className="who2">
+                          <span>{m.email}</span>
+                          <small>{m.active && m.lastSignIn ? `Último acceso: ${fmtDateTime(m.lastSignIn)}` : `Invitado el ${fmtDateTime(m.since)}`}</small>
+                        </div>
+                        <span className={"st " + (m.active ? "ok" : "pend")}>{m.active ? "Activo" : "Pendiente"}</span>
+                        <button className="btn del" onClick={() => removeMember(m)} disabled={busy}>{sureRm === m.userId ? "¿Seguro?" : "Quitar acceso"}</button>
+                      </div>
+                    ))}
                   </div>
+                )}
+                {invites.length > 0 && (
+                  <details style={{ marginTop: 10, fontSize: 13 }} className="muted">
+                    <summary>Historial de invitaciones</summary>
+                    {invites.map((i) => <div key={i.id}>{i.email} · {fmtDateTime(i.created_at)}</div>)}
+                  </details>
                 )}
               </>
             )}

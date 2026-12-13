@@ -209,3 +209,19 @@ body { padding-top: env(safe-area-inset-top); padding-bottom: env(safe-area-inse
 .gear.on { background: var(--or); border-color: var(--or); color: #111; }
 .pvBanner { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; justify-content: space-between; padding: 10px clamp(16px, 3vw, 32px); background: color-mix(in srgb, var(--or) 14%, var(--bg)); border-bottom: 1px solid color-mix(in srgb, var(--or) 45%, transparent); font-size: 14px; }
 .pvBanner b { color: var(--or); margin-right: 6px; }
+
+/* Petición de material al cliente */
+.needBox { margin: 4px 0 12px; padding: 12px 14px; border-radius: 12px; background: color-mix(in srgb, var(--or) 12%, var(--bg)); border: 1px solid color-mix(in srgb, var(--or) 50%, transparent); }
+.needBox b { display: block; color: var(--or); font-size: 13px; margin-bottom: 4px; }
+.needBox div { white-space: pre-wrap; font-size: 14.5px; }
+.needBox small { display: block; color: var(--mut); font-size: 12px; margin-top: 6px; }
+.needTag { font-size: 10px; font-weight: 800; color: #111; background: var(--or); border-radius: 6px; padding: 1px 6px; }
+/* Personas con acceso */
+.mem { display: flex; align-items: center; gap: 10px; padding: 9px 0; border-top: 1px solid var(--line); font-size: 14px; }
+.mem:first-of-type { border-top: 0; }
+.mem .who2 { flex: 1; min-width: 0; }
+.mem .who2 span { display: block; overflow: hidden; text-overflow: ellipsis; }
+.mem small { color: var(--mut); font-size: 12px; }
+.mem .st { font-size: 11px; font-weight: 800; border-radius: 999px; padding: 2px 8px; background: var(--s2); }
+.mem .st.ok { color: #30a46c; } .mem .st.pend { color: var(--or); }
+.mem button { min-height: 36px; font-size: 13px; }

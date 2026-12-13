@@ -20,6 +20,7 @@ export default function PostEditor({ supabase, post, date, clients, defaultClien
   const [format, setFormat] = useState(post?.format ?? "Imagen");
   const [status, setStatus] = useState<Status>(post?.status ?? "borrador");
   const [copy, setCopy] = useState(post?.copy ?? "");
+  const [need, setNeed] = useState(post?.client_request ?? "");
   const [items, setItems] = useState<Item[]>((post?.post_assets ?? []).map((a) => ({ kind: "old", asset: a })));
   const [removed, setRemoved] = useState<Asset[]>([]);
   const [idx, setIdx] = useState(0);
@@ -64,7 +65,7 @@ export default function PostEditor({ supabase, post, date, clients, defaultClien
     const newStatus: Status = sendToReview ? "revision" : status;
     const row = {
       client_id: cid, title: title.trim() || "Publicación sin título", publish_date: pdate, publish_time: ptime || null,
-      networks: nets, format, copy, status: newStatus,
+      networks: nets, format, copy, client_request: need.trim(), status: newStatus,
     };
     let id = post?.id;
     if (isNew) {
@@ -155,6 +156,8 @@ export default function PostEditor({ supabase, post, date, clients, defaultClien
           </div>
           <label htmlFor="fCopy">Texto / copy con hashtags</label>
           <textarea id="fCopy" value={copy} onChange={(e) => setCopy(e.target.value)} />
+          <label htmlFor="fNeed">Lo que necesito del cliente (opcional)</label>
+          <textarea id="fNeed" style={{ minHeight: 80 }} value={need} onChange={(e) => setNeed(e.target.value)} placeholder="Ej.: necesito 3 fotos del local con luz natural y el precio de la oferta. El cliente lo verá destacado en esta publicación y puede enviártelo desde «Mis archivos»." />
           {post?.status === "aprobada" && <p className="muted" style={{ fontSize: 12.5 }}>Esta publicación está aprobada. Si cambias el contenido volverá a «Pendiente de revisión» automáticamente.</p>}
 
           {!isNew && (

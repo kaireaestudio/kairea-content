@@ -168,6 +168,7 @@ export default function Workspace({ mode, userId, email, isAdmin }: { mode: Mode
           <span className="m">
             <i className="dot" style={{ background: s.c }} title={s.n} />
             {p.publish_time?.slice(0, 5)} {p.networks.map((k) => <NetBadge key={k} k={k} />)}
+            {p.client_request && p.client_request.trim() ? <span className="needTag" title="Hay material pendiente del cliente">Material</span> : null}
           </span>
         </span>
       </button>

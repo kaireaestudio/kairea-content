@@ -60,6 +60,13 @@ export default function PostReview({ supabase, post, userId, onClose, onChanged,
             <span>{p.format}</span>
             {p.networks.map((k) => <NetBadge key={k} k={k} />)}
           </div>
+          {p.client_request && p.client_request.trim() && (
+            <div className="needBox">
+              <b>Kairea necesita de ti</b>
+              <div>{p.client_request}</div>
+              <small>Puedes enviárnoslo desde la pestaña «Mis archivos» o contestar aquí en los comentarios.</small>
+            </div>
+          )}
           <span className="lb">Texto de la publicación</span>
           <div className="copy">{p.copy || <span className="muted">Sin texto</span>}</div>
           <label htmlFor="cTxt">Comentarios</label>

@@ -53,6 +53,7 @@ export type Post = {
   networks: string[];
   format: string;
   copy: string;
+  client_request?: string;
   status: Status;
   approved_at: string | null;
   post_assets?: Asset[];
