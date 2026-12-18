@@ -25,7 +25,14 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         {/* eslint-disable-next-line @next/next/no-page-custom-font */}
         <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
       </head>
-      <body>{children}</body>
+      <body>
+        {children}
+        <footer className="credit">
+          <a href="https://www.kaireaestudio.com" target="_blank" rel="noopener">www.kaireaestudio.com</a>
+          <span className="cr-mid">kairea <span>×</span> alapar</span>
+          <a href="https://www.alaparestudio.es" target="_blank" rel="noopener">www.alaparestudio.es</a>
+        </footer>
+      </body>
     </html>
   );
 }

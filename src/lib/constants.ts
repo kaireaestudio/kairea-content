@@ -40,7 +40,16 @@ export type Client = {
   contact_email: string | null;
   networks: string[];
   active: boolean;
+  service_name?: string | null;
+  service_period?: string | null;
+  service_start?: string | null;
+  service_end?: string | null;
+  service_details?: string | null;
 };
+
+export const SERVICE_PERIODS = ["Mensual", "Trimestral", "Semestral", "Anual", "Puntual"];
+
+export type Folder = { id: string; client_id: string; name: string; created_by: string | null; created_at: string };
 
 export type Asset = { id: string; post_id: string; client_id: string; path: string; mime: string | null; position: number; url?: string };
 
@@ -53,7 +62,7 @@ export type Post = {
   networks: string[];
   format: string;
   copy: string;
-  client_request?: string;
+  client_request: string;
   status: Status;
   approved_at: string | null;
   post_assets?: Asset[];
@@ -82,6 +91,8 @@ export type ClientFile = {
   note: string | null;
   uploaded_by: string | null;
   seen_by_kairea: boolean;
+  from_kairea: boolean;
+  folder_id: string | null;
   created_at: string;
 };
 
@@ -102,3 +113,15 @@ export const fmtDateTime = (iso: string) =>
   new Date(iso).toLocaleString("es-ES", { weekday: "short", day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" });
 export const fmtSize = (b: number | null) => (!b ? "" : b > 1e6 ? (b / 1e6).toFixed(1).replace(".", ",") + " MB" : Math.max(1, Math.round(b / 1e3)) + " KB");
 export const safeName = (n: string) => n.normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^a-zA-Z0-9._-]+/g, "-").slice(-120);
+
+export function timeAgo(iso: string | null | undefined): string {
+  if (!iso) return "";
+  const d = new Date(iso), s = (Date.now() - d.getTime()) / 1000;
+  if (s < 300) return "ahora mismo";
+  if (s < 3600) return `hace ${Math.round(s / 60)} min`;
+  if (s < 86400) return `hace ${Math.round(s / 3600)} h`;
+  const days = Math.floor((new Date(new Date().toDateString()).getTime() - new Date(d.toDateString()).getTime()) / 86400000);
+  if (days <= 1) return "ayer";
+  if (days < 30) return `hace ${days} días`;
+  return d.toLocaleDateString("es-ES", { day: "numeric", month: "short", year: "numeric" });
+}

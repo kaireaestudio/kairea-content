@@ -1,13 +1,17 @@
 "use client";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
-import { NETWORKS, cap, statusOf, ymd, type Client, type Post } from "@/lib/constants";
+import { NETWORKS, cap, statusOf, timeAgo, ymd, type Client, type Post } from "@/lib/constants";
 import { NetBadge } from "./ui";
 import PostEditor from "./PostEditor";
 import PostReview from "./PostReview";
 import ClientForm from "./ClientForm";
 import FilesTab from "./FilesTab";
 import ReportsTab from "./ReportsTab";
+import ServiceBar from "./ServiceBar";
+import ImportMonth from "./ImportMonth";
+import ActivityTab from "./ActivityTab";
+import ChangePassword from "./ChangePassword";
 import { downloadCalendarPdf } from "@/lib/calendarPdf";
 
 type Mode = "kairea" | "client";
@@ -23,7 +27,10 @@ export default function Workspace({ mode, userId, email, isAdmin }: { mode: Mode
     return new Date(d.getFullYear(), d.getMonth(), 1);
   });
   const [posts, setPosts] = useState<Post[]>([]);
-  const [tab, setTab] = useState<"cal" | "fil" | "inf">("cal");
+  const [tab, setTab] = useState<"cal" | "fil" | "inf" | "act">("cal");
+  const [changingPw, setChangingPw] = useState(false);
+  const [importing, setImporting] = useState(false);
+  const [lastSeen, setLastSeen] = useState<Record<string, string>>({});
   const [pdfBusy, setPdfBusy] = useState("");
   // Vista previa del cliente (solo lectura) desde el panel de Kairea
   const [preview, setPreview] = useState(false);
@@ -111,6 +118,26 @@ export default function Workspace({ mode, userId, email, isAdmin }: { mode: Mode
 
   useEffect(() => { loadPosts(); }, [loadPosts]);
 
+  // Presencia: al abrir la app y cada 4 minutos mientras está a la vista
+  useEffect(() => {
+    const touch = () => { if (document.visibilityState === "visible") supabase.rpc("touch_presence").then(() => {}, () => {}); };
+    touch();
+    const t = setInterval(touch, 4 * 60 * 1000);
+    document.addEventListener("visibilitychange", touch);
+    return () => { clearInterval(t); document.removeEventListener("visibilitychange", touch); };
+  }, [supabase]);
+
+  // Equipo: última conexión de cada cliente
+  useEffect(() => {
+    if (!isK) return;
+    supabase.from("client_visits").select("client_id, last_seen_at").order("last_seen_at", { ascending: false }).limit(1000)
+      .then(({ data }) => {
+        const m: Record<string, string> = {};
+        for (const r of data ?? []) if (!m[r.client_id]) m[r.client_id] = r.last_seen_at;
+        setLastSeen(m);
+      });
+  }, [supabase, isK, clients]);
+
   // Pendientes por cliente y novedades (solo Kairea)
   const loadCounts = useCallback(async () => {
     if (!isK) return;
@@ -130,6 +157,7 @@ export default function Workspace({ mode, userId, email, isAdmin }: { mode: Mode
   const refresh = () => { loadPosts(); loadCounts(); };
 
   const c = cur !== "all" ? cli(cur) : undefined;
+  useEffect(() => { if (tab === "act" && (!c || pv)) setTab("cal"); }, [tab, c, pv]);
   const today = ymd(new Date());
   const visible = pv ? posts.filter((p) => p.status !== "borrador") : posts;
   const inMonth = visible.filter((p) => { const d = new Date(p.publish_date + "T00:00"); return d.getMonth() === month.getMonth() && d.getFullYear() === month.getFullYear(); });
@@ -215,7 +243,9 @@ export default function Workspace({ mode, userId, email, isAdmin }: { mode: Mode
                   )}
                   {filteredClients.map((x) => (
                     <button key={x.id} className={"citem" + (cur === x.id ? " on" : "")} onClick={() => { setCur(x.id); setPop(false); }}>
-                      <span className="nm">{x.name}{!x.active && <span className="muted"> · inactivo</span>}</span>
+                      <span className="nm">{x.name}{!x.active && <span className="muted"> · inactivo</span>}
+                        <small className="seen">{lastSeen[x.id] ? "Conectado " + timeAgo(lastSeen[x.id]) : "Aún no ha entrado"}</small>
+                      </span>
                       {pending[x.id] ? <span className="pend" title="Pendientes o con cambios">{pending[x.id]}</span> : null}
                       <span className="nbs">{x.networks.map((k) => <NetBadge key={k} k={k} />)}</span>
                     </button>
@@ -240,6 +270,7 @@ export default function Workspace({ mode, userId, email, isAdmin }: { mode: Mode
         )}
         <div className="who">
           <span>{email}</span>
+          <button className="pwbtn" onClick={() => setChangingPw(true)}>Contraseña</button>
           <a href="/salir">Salir</a>
         </div>
       </header>
@@ -251,12 +282,19 @@ export default function Workspace({ mode, userId, email, isAdmin }: { mode: Mode
         </div>
       )}
 
+      {c && <ServiceBar client={c} onEdit={editable && isAdmin ? () => setClientForm({ client: c }) : undefined} />}
+
       <nav className="tabs">
         <button className={tab === "cal" ? "on" : ""} onClick={() => setTab("cal")}>Calendario</button>
         <button className={tab === "fil" ? "on" : ""} onClick={() => setTab("fil")}>
           {asClient ? "Mis archivos" : "Archivos"} {editable && unseen > 0 && tab !== "fil" && <span className="pend">{unseen}</span>}
         </button>
         <button className={tab === "inf" ? "on" : ""} onClick={() => setTab("inf")}>Informes</button>
+        {editable && c && (
+          <button className={tab === "act" ? "on" : ""} onClick={() => setTab("act")}>
+            Actividad {lastSeen[c.id] && <small className="seen">· {timeAgo(lastSeen[c.id])}</small>}
+          </button>
+        )}
       </nav>
 
       {error && <p className="err" style={{ maxWidth: 1400, margin: "10px auto", padding: "0 clamp(16px,3vw,32px)" }}>{error}</p>}
@@ -270,6 +308,11 @@ export default function Workspace({ mode, userId, email, isAdmin }: { mode: Mode
             </div>
             <h1>{cap(month.toLocaleDateString("es-ES", { month: "long", year: "numeric" }))}</h1>
             {editable && clients.length > 0 && <button className="btn pri" onClick={() => setEditing({ post: null })}>+ Nueva publicación</button>}
+            {editable && clients.length > 0 && (
+              <button className="btn" onClick={() => setImporting(true)} disabled={!c} title={c ? "Crear las publicaciones del mes desde una carpeta" : "Elige primero un cliente"}>
+                Importar mes
+              </button>
+            )}
             <button className="btn" onClick={makePdf} disabled={!!pdfBusy || inMonth.length === 0} title={inMonth.length === 0 ? "No hay publicaciones este mes" : "Descargar el calendario del mes en PDF"}>
               {pdfBusy || "Descargar PDF"}
             </button>
@@ -314,6 +357,8 @@ export default function Workspace({ mode, userId, email, isAdmin }: { mode: Mode
         </>
       ) : tab === "fil" ? (
         <FilesTab supabase={supabase} mode={asClient ? "client" : "kairea"} readOnly={pv} cur={cur} clients={clients} userId={userId} onSeen={loadCounts} />
+      ) : tab === "act" && editable && c ? (
+        <ActivityTab supabase={supabase} client={c} />
       ) : (
         <ReportsTab supabase={supabase} mode={asClient ? "client" : "kairea"} cur={cur} clients={clients} userId={userId} />
       )}
@@ -329,6 +374,10 @@ export default function Workspace({ mode, userId, email, isAdmin }: { mode: Mode
           onClose={() => setEditing(null)}
           onSaved={(d) => { setEditing(null); if (d) { const dd = new Date(d + "T00:00"); setMonth(new Date(dd.getFullYear(), dd.getMonth(), 1)); } refresh(); }}
         />
+      )}
+      {changingPw && <ChangePassword supabase={supabase} onClose={() => setChangingPw(false)} />}
+      {importing && c && (
+        <ImportMonth supabase={supabase} client={c} month={month} userId={userId} onClose={() => setImporting(false)} onDone={refresh} />
       )}
       {reviewing && (
         <PostReview supabase={supabase} post={reviewing} userId={userId} readOnly={pv} onClose={() => setReviewing(null)} onChanged={refresh} />
